@@ -1,28 +1,21 @@
 package com.example.Ecommerce.service;
 
 import com.example.Ecommerce.dto.RazorpayPaymentResponse;
-import com.example.Ecommerce.model.Order;
-import com.example.Ecommerce.model.Payment;
-import com.example.Ecommerce.model.enums.OrderStatus;
-import com.example.Ecommerce.model.enums.PaymentStatus;
-import com.example.Ecommerce.repository.PaymentRepository;
 import com.razorpay.RazorpayClient;
 import com.razorpay.RazorpayException;
 import org.json.JSONObject;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-
-import java.time.Instant;
 
 @Service
 public class PaymentService {
 
-    private final PaymentRepository paymentRepository;
-    private final OrderService orderService;
     private final RazorpayClient razorpayClient;
 
-    public PaymentService(PaymentRepository paymentRepository, OrderService orderService, RazorpayClient razorpayClient) {
-        this.paymentRepository = paymentRepository;
-        this.orderService = orderService;
+    @Value("${razorpay.keyId}")
+    private String razorpayKeyId;
+
+    public PaymentService(RazorpayClient razorpayClient) {
         this.razorpayClient = razorpayClient;
     }
 
@@ -31,15 +24,6 @@ public class PaymentService {
     }
 
     public RazorpayPaymentResponse createRazorpayPayment(String orderId, Double amount) throws RazorpayException {
-        Order order = orderService.getOrder(orderId);
-
-        if (order.getStatus() != OrderStatus.CREATED) {
-            throw new RuntimeException("Payment can only be created for CREATED orders");
-        }
-
-        if (Math.abs(order.getTotalAmount() - amount) > 0.01) {
-            throw new RuntimeException("Amount mismatch with order total");
-        }
 
         // 1) Create Razorpay Order
         JSONObject req = new JSONObject();
@@ -51,24 +35,16 @@ public class PaymentService {
         com.razorpay.Order razorpayOrder = razorpayClient.orders.create(req);
         String razorpayOrderId = razorpayOrder.get("id");
 
-        // 2) Save Payment in DB (PENDING)
-        Payment payment = new Payment();
-        payment.setOrderId(orderId);
-        payment.setAmount(amount);
-        payment.setStatus(PaymentStatus.PENDING);
-        payment.setPaymentId(null); // will be filled after webhook
-        payment.setCreatedAt(Instant.now());
-        payment.setRazorpayOrderId(razorpayOrderId);
-
-        paymentRepository.save(payment);
-
-        // 3) Return to client
+        // 2) Build response for frontend
         RazorpayPaymentResponse response = new RazorpayPaymentResponse();
         response.setOrderId(orderId);
         response.setAmount(amount);
-        response.setStatus(payment.getStatus().name());
+        response.setStatus("CREATED");
         response.setRazorpayOrderId(razorpayOrderId);
-        response.setPaymentId(payment.getId()); // local DB id (optional)
+        response.setPaymentId(null);
+
+        // 3) Send key for Razorpay checkout
+        response.setKey(razorpayKeyId);
 
         return response;
     }

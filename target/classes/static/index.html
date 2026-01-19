@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Commerce Checkout – Lavya Tanotra</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f2f3f5;
+            color: #222;
+        }
+
+        header {
+            background: #2c2f35;
+            color: white;
+            padding: 15px 25px;
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            padding: 25px;
+        }
+
+        .section {
+            background: #fff;
+            padding: 20px;
+            flex: 1;
+            min-width: 350px;
+            border-radius: 8px;
+            box-shadow: 0 1px 6px rgba(0,0,0,0.08);
+        }
+
+        .section h2 {
+            margin-top: 0;
+            font-size: 19px;
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+        }
+
+        button {
+            padding: 8px 14px;
+            background: #2c2f35;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            opacity: 0.85;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 10px;
+            border-radius: 6px;
+            border: 1px solid rgba(0,0,0,0.25);
+        }
+
+        ul {
+            padding-left: 18px;
+        }
+
+        .product {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 0;
+        }
+
+        .price {
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>Simple E-Commerce Checkout – Lavya Tanotra</header>
+
+<div class="container">
+
+    <!-- Products -->
+    <div class="section" id="products-section">
+        <h2>Products</h2>
+        <div id="products"></div>
+    </div>
+
+    <!-- Cart -->
+    <div class="section">
+        <h2>Cart</h2>
+        <ul id="cart"></ul>
+        <p id="total"></p>
+        <button onclick="checkout()">Proceed to Checkout</button>
+    </div>
+
+    <!-- Checkout Form -->
+    <div class="section">
+        <h2>Checkout Details</h2>
+        <input type="text" id="name" placeholder="Full Name">
+        <input type="text" id="email" placeholder="Email Address">
+        <input type="text" id="contact" placeholder="Contact Number">
+        <button onclick="createOrder()">Create Order</button>
+    </div>
+
+</div>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+    let products = [
+        { id: 1, name: "Product A", price: 599 },
+        { id: 2, name: "Product B", price: 799 },
+        { id: 3, name: "Product C", price: 999 },
+    ];
+
+    let cart = [];
+
+    function renderProducts() {
+        const productsDiv = document.getElementById("products");
+        productsDiv.innerHTML = "";
+
+        products.forEach(p => {
+            productsDiv.innerHTML += `
+                <div class="product">
+                    <span>${p.name}</span>
+                    <span class="price">₹${p.price}</span>
+                    <button onclick="addToCart(${p.id})">Add</button>
+                </div>`;
+        });
+    }
+
+    function addToCart(id) {
+        const p = products.find(x => x.id === id);
+        cart.push(p);
+        renderCart();
+    }
+
+    function renderCart() {
+        const cartUl = document.getElementById("cart");
+        const total = document.getElementById("total");
+
+        cartUl.innerHTML = "";
+        let t = 0;
+
+        cart.forEach(c => {
+            cartUl.innerHTML += `<li>${c.name} - ₹${c.price}</li>`;
+            t += c.price;
+        });
+
+        total.innerText = "Total: ₹" + t;
+    }
+
+    function checkout() {
+        alert("Fill checkout form");
+    }
+
+    async function createOrder() {
+        const totalElement = document.getElementById("total").innerText;
+        const total = parseInt(totalElement.replace("Total: ₹", "").trim());
+
+        const paymentRequest = {
+            orderId: "order_" + Date.now(),
+            amount: total
+        };
+
+        const response = await fetch("/api/payments/razorpay/create", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(paymentRequest)
+        });
+
+        const data = await response.json();
+
+        var options = {
+            key: data.key,
+            amount: data.amount * 100,
+            currency: "INR",
+            order_id: data.razorpayOrderId,
+            handler: function (response) {
+                alert("Payment successful!");
+                console.log(response);
+            }
+        };
+
+        var rzp1 = new Razorpay(options);
+        rzp1.open();
+    }
+
+
+    renderProducts();
+</script>
+
+</body>
+</html>
