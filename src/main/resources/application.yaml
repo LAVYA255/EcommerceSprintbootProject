@@ -1,0 +1,17 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: Ecommerce
+  data:
+    mongodb:
+      uri: mongodb://localhost:27017/ecommerce_db
+
+razorpay:
+  keyId:
+  keySecret:
+  webhookSecret: my_webhook_secret_123
+
+
+
